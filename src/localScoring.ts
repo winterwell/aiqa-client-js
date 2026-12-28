@@ -1,5 +1,6 @@
 import Metric from './common/types/Metric';
 import Example from './common/types/Example';
+import { scoreContains } from './common/common-scoring';
 
 /**
  * Score a javascript metric locally by executing the metric's code
@@ -76,7 +77,7 @@ async function scoreMetricJavascript(metric: Metric, output: any, example: Examp
 
 /**
  * Score a metric locally based on its type.
- * Currently only supports 'javascript' type metrics.
+ * Supports 'javascript', 'contains' and 'not_contains' metrics.
  * 
  * @param metric - The metric definition
  * @param output - The output to score
@@ -95,6 +96,9 @@ export async function scoreMetric(
 	switch (metric.type) {
 		case 'javascript':
 			return scoreMetricJavascript(metric, output, example);
+		case 'contains':
+		case 'not_contains':
+			return scoreContains(metric, output).score;
 		case 'llm':
 			throw new Error(`LLM metrics cannot be scored locally. Metric "${metric.name}" requires server-side scoring.`);
 		case 'number':

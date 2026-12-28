@@ -45,6 +45,24 @@
           "additionalProperties": true,
           "description": "Token usage stats"
         },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "feedback": {
+          "type": "object",
+          "description": "Root spans only: summary of the latest feedback span in the trace",
+          "properties": {
+            "name": { "type": "string" },
+            "value": { "type": "number" },
+            "label": { "type": "string" },
+            "explanation": { "type": "string" },
+            "span": { "type": "string" },
+            "time": { "type": "number", "description": "Epoch milliseconds" }
+          }
+        },
         "status": {
           "type": "object",
           "properties": {

@@ -15,7 +15,7 @@ export default interface Metric {
    * system: a built in metric AIQA handles eg token count, duration, etc
   */
   type: 'javascript' | 'llm' | 'number' | 'contains' | 'equals' | 'not_contains' | 'not_equals' | 'similar' | 'system';
-  /** true if the criteria are set per-example */
+  /** true if the criteria are set per-example. Examples which leave it blank skip it (no score). */
   specific?: boolean;
   provider?: 'openai' | 'anthropic' | 'google' | 'azure' | 'bedrock' | 'other';
   model?: string;
@@ -24,8 +24,10 @@ export default interface Metric {
   /** Use instead of prompt. For LLM-as-judge with the standard prompt template - this sets the core of "what criteria should the LLM judge be looking for?" */
   promptCriteria?: string;
   code?: string;
-  /** for type:contains|equals|not_contains|not_equals */
-  value?: string
+  /** for type:contains|equals|not_contains|not_equals. A list means every value is checked, and all must pass. */
+  value?: string | string[];
+  /** for type:contains|not_contains. Dot-path of the output field to check, e.g. "tags". Blank = the whole output. */
+  field?: string;
   parameters?: Record<string, any>;
 }
 

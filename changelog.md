@@ -2,6 +2,10 @@
 
 ## Pending version
 
+- Fixed: `submitFeedback` sent attributes the server ignores, on a new trace rather than the
+  given one. It now sends `gen_ai.evaluation.*` attributes on the given trace, as does
+  `createSpanFromTraceId` when no parent span ID is given.
+- New: `contains` and `not_contains` metrics are scored locally.
 - Fixed: `withTracing` wrapped any iterable result as a stream, so a traced function
   returning an array, string, Map or Set handed back a bare iterator instead. Only
   generators and async iterables are now treated as streams; everything else is returned

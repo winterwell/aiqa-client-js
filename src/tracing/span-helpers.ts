@@ -1,5 +1,6 @@
 import { trace, context, TraceFlags, type Span } from '@opentelemetry/api';
 import { propagation } from '@opentelemetry/api';
+import { UNKNOWN_PARENT_SPAN_ID } from '../common/constants_otel';
 import { filterDataRecursive } from '../data-filters';
 import { ensureTracingInitialized, setComponentTag as setRuntimeComponentTag } from './runtime';
 import { startSpan } from './spans';
@@ -118,7 +119,8 @@ export function createSpanFromTraceId(traceId: string, parentSpanId?: string, sp
 	return startSpan(spanName, {
 		parent: {
 			traceId,
-			spanId: parentSpanId || '0000000000000000',
+			// OTel starts a new trace if the parent ID is blank or all zeros
+			spanId: parentSpanId || UNKNOWN_PARENT_SPAN_ID,
 			traceFlags: TraceFlags.SAMPLED,
 			isRemote: true,
 		},

@@ -13,6 +13,8 @@ export default interface Example {
 	id: string;
 	/* If created from spans */
 	trace?: string;
+	/** ID of the span this was made from. A trace can give several examples, one per span. */
+	span?: string;
 	dataset: string;
 	organisation: string;
 	name?: string;
@@ -33,10 +35,11 @@ export default interface Example {
 	/** example target good/bad outputs for similarity judgement. 
 	*/
 	outputs?: {
-		good: any;
-		bad: any;
+		good?: any;
+		bad?: any;
 	};
-	/** Can be blank - only needed for per-example tests, e.g. "llm:this answer should be a joke about cats" */
+	/** Can be blank - only needed for per-example tests, e.g. "llm:this answer should be a joke about cats".
+	 * With the same id as a dataset metric, it only needs the id and what the example sets (e.g. value). */
 	metrics?: Metric[];
 	/**
 	 * Primary cached embedding (default slot). Stored padded in ES; omitted from default GET /example responses.

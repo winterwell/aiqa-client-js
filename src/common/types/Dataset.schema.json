@@ -57,6 +57,10 @@
         "description": {
           "type": "string"
         },
+        "field": {
+          "description": "for type:contains|not_contains. Dot-path of the output field to check, e.g. \"tags\". Blank = the whole output.",
+          "type": "string"
+        },
         "id": {
           "description": "often the same as (or a prettified version of) the name",
           "type": "string"
@@ -90,8 +94,12 @@
           ],
           "type": "string"
         },
+        "specific": {
+          "description": "true if the criteria are set per-example",
+          "type": "boolean"
+        },
         "type": {
-          "description": "how is this metric calculated? number: a number the user should calculate themselves llm: LLM as judge, e.g. \"this answer should be a joke about cats\" system: a built in metric AIQA handles eg token count, duration, etc",
+          "description": "how is this metric calculated? number: a number the user should calculate themselves llm: LLM as judge, e.g. \"this answer should be a joke about cats\" or \"this answer should be helpful\" system: a built in metric AIQA handles eg token count, duration, etc",
           "enum": [
             "javascript",
             "llm",
@@ -109,8 +117,18 @@
           "type": "string"
         },
         "value": {
-          "description": "for type:contains|equals|not_contains|not_equals",
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "description": "for type:contains|equals|not_contains|not_equals. A list means every value is checked, and all must pass."
         }
       },
       "required": [

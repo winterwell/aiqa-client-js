@@ -67,12 +67,36 @@ export const DEFAULT_SYSTEM_METRICS: Metric[] = [
   }
 ];
 
+/** LLM-as-judge, using the example's good / bad outputs and criteria. */
 export const SPECIFIC_METRIC: Metric = {
   id: SPECIFIC_METRIC_ID,
-  name: 'Example Specific',
-  description: 'Output rules for this example',
-  unit: 'string',
+  name: 'LLM as Judge',
+  description: "Does the output match the example's good output, avoid its bad output, and meet its criteria?",
+  unit: 'fraction',
   type: 'llm',
   specific: true,
 };
 
+/**
+ * The metrics a dataset starts with, until the user edits them (see transformDataset in the server's db_sql.ts).
+ * Each is specific: the example sets the value, and examples which leave it blank skip it.
+ */
+export const DEFAULT_DATASET_METRICS: Metric[] = [
+  {
+    id: 'must_contain',
+    name: 'Must contain',
+    description: 'The output must contain this',
+    unit: 'fraction',
+    type: 'contains',
+    specific: true,
+  },
+  {
+    id: 'must_not_contain',
+    name: 'Must not contain',
+    description: 'The output must not contain this',
+    unit: 'fraction',
+    type: 'not_contains',
+    specific: true,
+  },
+  SPECIFIC_METRIC,
+];

@@ -38,6 +38,10 @@
         "trace": {
           "type": "string"
         },
+        "span": {
+          "description": "ID of the span this was made from. A trace can give several examples, one per span.",
+          "type": "string"
+        },
         "dataset": {
           "type": "string"
         },

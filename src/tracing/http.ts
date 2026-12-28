@@ -1,5 +1,10 @@
 import { context, trace } from '@opentelemetry/api';
-import { GEN_AI_OPERATION_NAME } from './constants';
+import {
+	GEN_AI_EVALUATION_EXPLANATION,
+	GEN_AI_EVALUATION_NAME,
+	GEN_AI_EVALUATION_SCORE_LABEL,
+	GEN_AI_EVALUATION_SCORE_VALUE,
+} from '../common/constants_otel';
 import { getConfig } from './config';
 import { createSpanFromTraceId } from './span-helpers';
 import { flushSpans } from './runtime';
@@ -65,6 +70,11 @@ export async function getSpan(spanId: string, organisationId?: string): Promise<
 	return undefined;
 }
 
+function getFeedbackScore(thumbsUp?: boolean): { value: number; label: string } {
+	if (thumbsUp === undefined) return { value: 0, label: 'neutral' };
+	return thumbsUp ? { value: 1, label: 'positive' } : { value: -1, label: 'negative' };
+}
+
 export async function submitFeedback(traceId: string, feedback: { thumbsUp?: boolean; comment?: string }): Promise<void> {
 	if (!traceId || traceId.length !== 32) {
 		throw new Error('Invalid trace ID: must be 32 hexadecimal characters');
@@ -72,11 +82,13 @@ export async function submitFeedback(traceId: string, feedback: { thumbsUp?: boo
 	const span = createSpanFromTraceId(traceId, undefined, 'feedback');
 	return context.with(trace.setSpan(context.active(), span), async () => {
 		try {
-			span.setAttribute('feedback.value', feedback.thumbsUp === undefined ? 'neutral' : feedback.thumbsUp ? 'positive' : 'negative');
+			const { value, label } = getFeedbackScore(feedback.thumbsUp);
+			span.setAttribute(GEN_AI_EVALUATION_NAME, 'user_feedback');
+			span.setAttribute(GEN_AI_EVALUATION_SCORE_VALUE, value);
+			span.setAttribute(GEN_AI_EVALUATION_SCORE_LABEL, label);
 			if (feedback.comment) {
-				span.setAttribute('feedback.comment', feedback.comment);
+				span.setAttribute(GEN_AI_EVALUATION_EXPLANATION, feedback.comment);
 			}
-			span.setAttribute(GEN_AI_OPERATION_NAME, 'feedback');
 			span.end();
 			await flushSpans();
 		} catch (error) {
