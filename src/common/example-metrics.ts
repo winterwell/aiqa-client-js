@@ -6,7 +6,7 @@
  * Combine a dataset's metrics with the values set on an example.
  * An example metric with the same id as a dataset metric extends it, so the example only stores the id and what it sets.
  */
-import type Metric from './types/Metric.js';
+import Metric, { isExampleSpecificMetric } from './types/Metric.js';
 import type Dataset from './types/Dataset.js';
 import type Example from './types/Example.js';
 import { getMetricValues } from './common-scoring';
@@ -18,12 +18,12 @@ export function getMetricKey(metric: Metric): string {
 }
 
 function isBlank(value: any): boolean {
-  return value === undefined || value === null || value === ''
+  return value === undefined || value === null || (typeof value === 'string' && !value.trim())
     || (typeof value === 'object' && Object.keys(value).length === 0);
 }
 
 /** Example settings win, except where they are blank. */
-function mergeMetric(datasetMetric: Metric | undefined, exampleMetric: Metric): Metric {
+export function mergeMetric(datasetMetric: Metric | undefined, exampleMetric: Metric): Metric {
   const overrides = Object.fromEntries(Object.entries(exampleMetric).filter(([, value]) => !isBlank(value))) as Metric;
   const merged = { ...datasetMetric, ...overrides };
   if (datasetMetric?.parameters && exampleMetric.parameters) {
@@ -63,9 +63,14 @@ function isSetForExample(metric: Metric, example: Example): boolean {
     case 'contains':
     case 'not_contains':
       return getMetricValues(metric).length > 0;
-    case 'llm':
-      return [metric.prompt, metric.parameters?.prompt, metric.promptCriteria, example.outputs?.good, example.outputs?.bad]
-        .some(value => !isBlank(value));
+    case 'llm': {
+      if (!isBlank(example.outputs?.good) || !isBlank(example.outputs?.bad)) return true;
+      // No target outputs. LLM calls cost money, so an example-specific judge only runs if the example itself has criteria.
+      const source = isExampleSpecificMetric(metric)
+        ? (asArray(example.metrics) as Metric[]).find(m => getMetricKey(m) === getMetricKey(metric))
+        : metric;
+      return [source?.prompt, source?.parameters?.prompt, source?.promptCriteria].some(value => !isBlank(value));
+    }
     case 'javascript':
       return !metric.specific || !isBlank(metric.code || metric.parameters?.code || metric.parameters?.script);
     default:

@@ -29,6 +29,10 @@ export const GEN_AI_PROVIDER_NAME = 'gen_ai.provider.name';
 export const GEN_AI_REQUEST_MODEL = 'gen_ai.request.model';
 export const GEN_AI_REQUEST_MODE = 'gen_ai.request.mode';
 
+// Tool
+export const GEN_AI_TOOL_NAME = 'gen_ai.tool.name';
+export const GEN_AI_TOOL_CALL_ID = 'gen_ai.tool.call.id';
+
 // AIQA-specific attributes
 /**
  * The experiment ID for the trace of an experiment running an Example.

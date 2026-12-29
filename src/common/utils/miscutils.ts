@@ -9,7 +9,7 @@ export function is(value: any): boolean {
 }
 
 /**
- * Test for deep equality of two objects.
+ * Test for deep equality of two objects. A key set to undefined is the same as no key (as in JSON).
  * @param a 
  * @param b 
  * @returns 
@@ -18,11 +18,14 @@ export function isDeepEqual(a: any, b: any): boolean {
   if (a === b) return true;
   if (a === null || b === null) return false;
   if (typeof a !== typeof b) return false;
-  if (typeof a !== 'object') return a === b;
-  if (Array.isArray(a) && Array.isArray(b)) {
+  if (typeof a !== 'object') return false;
+  if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  if (Array.isArray(a)) {
     return a.length === b.length && a.every((value, index) => isDeepEqual(value, b[index]));
   }
-  return Object.keys(a).every(key => isDeepEqual(a[key], b[key]));
+  // Check the keys of both, so an extra key in b counts
+  return Object.keys({ ...a, ...b }).every(key => isDeepEqual(a[key], b[key]));
 }
 
 export function truncate(s: string, maxLength: number): string {
@@ -60,4 +63,23 @@ export function asDate(value: any): Date | null {
 /** Convenience for join with space, filtering out falsy */
 export function space(...things: any[]): string {
   return things.filter(x => x).join(" ");
+}
+
+/**
+ * Safely convert a value to a number, handling both string and number types.
+ * Prevents string concatenation bugs when adding token values.
+ * @param defaultValue - Value to return if input is undefined/null/invalid. Omit to return undefined for missing values.
+ */
+export function toNumber(value: unknown, defaultValue?: number): number | undefined {
+  if (value === undefined || value === null) {
+    return defaultValue;
+  }
+  if (typeof value === 'number') {
+    return value;
+  }
+  if (typeof value === 'string') {
+    const parsed = Number(value);
+    return isNaN(parsed) ? defaultValue : parsed;
+  }
+  return defaultValue;
 }
