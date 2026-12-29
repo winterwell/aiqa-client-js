@@ -2,6 +2,12 @@
 
 ## Pending version
 
+- Fixed: token double counting. If a traced function returned the LLM response from a nested
+  traced function, both spans recorded its usage and the server added them up. Now only the
+  inner span records it.
+- Fixed: Anthropic and Bedrock `input_tokens` exclude cache reads, so they were under-costed.
+  Cache reads are now added when usage is read from a response. If you call `setTokenUsage`
+  yourself, include cache reads in `inputTokens`.
 - Fixed: `submitFeedback` sent attributes the server ignores, on a new trace rather than the
   given one. It now sends `gen_ai.evaluation.*` attributes on the given trace, as does
   `createSpanFromTraceId` when no parent span ID is given.

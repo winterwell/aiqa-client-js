@@ -3,6 +3,7 @@ import { propagation } from '@opentelemetry/api';
 import { UNKNOWN_PARENT_SPAN_ID } from '../common/constants_otel';
 import { filterDataRecursive } from '../data-filters';
 import { ensureTracingInitialized, setComponentTag as setRuntimeComponentTag } from './runtime';
+import { noteTokenUsage } from './llm-attrs';
 import { startSpan } from './spans';
 import { toAttributeValue } from './attribute-values';
 
@@ -34,6 +35,10 @@ export function setConversationId(conversationId: string, span?: Span | null): b
 	return setSpanAttribute('gen_ai.conversation.id', conversationId, span);
 }
 
+/**
+ * Set token usage on a span, else the active span. Set each LLM call's usage on one span only:
+ * the server adds up usage over the span tree. `inputTokens` should include cache reads.
+ */
 export function setTokenUsage(inputTokens?: number | null, outputTokens?: number | null, totalTokens?: number | null, targetSpanOrNull?: Span | null): boolean {
 	const span = targetSpan(targetSpanOrNull);
 	if (!span) {
@@ -52,6 +57,9 @@ export function setTokenUsage(inputTokens?: number | null, outputTokens?: number
 		if (totalTokens != null) {
 			span.setAttribute('gen_ai.usage.total_tokens', Number(totalTokens));
 			setCount++;
+		}
+		if (inputTokens != null || outputTokens != null) {
+			noteTokenUsage(span, inputTokens, outputTokens);
 		}
 	} catch (e) {
 		console.warn('AIQA: Failed to set token usage attributes:', e);

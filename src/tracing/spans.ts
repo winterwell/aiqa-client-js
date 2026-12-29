@@ -34,6 +34,7 @@ import {
 } from '@opentelemetry/api';
 import { filterDataRecursive } from '../data-filters';
 import { toAttributeValue } from './attribute-values';
+import { linkSpanToParent } from './llm-attrs';
 import { ensureTracingInitialized, getComponentTag, getTracer, isTracingEnabled } from './runtime';
 
 /** What `startSpan` accepts as a parent. `null` means "start a new trace". */
@@ -159,15 +160,20 @@ export function startSpan(name: string, options: StartSpanOptions = {}): Span {
 		}
 	}
 
-	return tracer.startSpan(
+	const isRoot = options.root === true || options.parent === null;
+	const span = tracer.startSpan(
 		name,
 		{
 			kind: options.kind,
 			links: options.links,
 			startTime: options.startTime,
-			root: options.root === true || options.parent === null ? true : undefined,
+			root: isRoot ? true : undefined,
 			attributes,
 		},
 		parentContext,
 	);
+	if (!isRoot) {
+		linkSpanToParent(span, trace.getSpan(parentContext));
+	}
+	return span;
 }

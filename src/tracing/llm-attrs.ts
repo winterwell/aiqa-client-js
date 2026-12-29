@@ -16,6 +16,38 @@ export function isAttributeSet(span: any, attributeName: string): boolean {
 	}
 }
 
+/** Parent of each span created by this client, so usage can be noted on its ancestors. */
+const parentSpans = new WeakMap<object, object>();
+/** Token usage recorded by the spans nested inside a span, as usageKey() values. */
+const nestedUsage = new WeakMap<object, Set<string>>();
+
+function usageKey(inputTokens: any, outputTokens: any): string {
+	return `${Number(inputTokens ?? 0)}/${Number(outputTokens ?? 0)}`;
+}
+
+export function linkSpanToParent(span: object, parent: object | undefined): void {
+	if (parent && parent !== span) {
+		parentSpans.set(span, parent);
+	}
+}
+
+/**
+ * Tell a span's ancestors about its token usage. An outer traced function often returns the
+ * LLM response from a nested one. The server adds up usage over the span tree, so recording
+ * the same response on both spans would double-count it.
+ */
+export function noteTokenUsage(span: object, inputTokens: any, outputTokens: any): void {
+	const key = usageKey(inputTokens, outputTokens);
+	for (let ancestor = parentSpans.get(span); ancestor; ancestor = parentSpans.get(ancestor)) {
+		let keys = nestedUsage.get(ancestor);
+		if (!keys) {
+			keys = new Set();
+			nestedUsage.set(ancestor, keys);
+		}
+		keys.add(key);
+	}
+}
+
 export function extractAndSetTokenUsage(span: any, result: any): void {
 	try {
 		if (!span || !span.isRecording || !span.isRecording()) {
@@ -65,11 +97,21 @@ export function extractAndSetTokenUsage(span: any, result: any): void {
 					usage.CacheCreationInputTokens ??
 					usage.CacheWriteInputTokens;
 
-				if (promptTokens == null) {
-					promptTokens = inputTokens;
-				}
 				if (completionTokens == null) {
 					completionTokens = outputTokens;
+				}
+				if (promptTokens == null && inputTokens != null) {
+					// Anthropic and Bedrock input_tokens exclude cache reads. The OpenTelemetry convention
+					// (and the server's costing) includes them. OpenAI's prompt_tokens already does.
+					promptTokens = Number(inputTokens) + Number(cacheReadTokens ?? 0);
+				}
+				// Already recorded by a nested span? Check input_tokens as given too, in case that
+				// span's usage was set by hand with setTokenUsage.
+				const nested = nestedUsage.get(span);
+				if (nested && (promptTokens != null || completionTokens != null)
+					&& (nested.has(usageKey(promptTokens, completionTokens))
+						|| (inputTokens != null && nested.has(usageKey(inputTokens, completionTokens))))) {
+					return;
 				}
 				if (totalTokens == null && promptTokens != null && completionTokens != null) {
 					totalTokens = Number(promptTokens) + Number(completionTokens);
@@ -89,6 +131,9 @@ export function extractAndSetTokenUsage(span: any, result: any): void {
 				}
 				if (cacheWriteTokens != null && !isAttributeSet(span, 'gen_ai.usage.cache_creation.input_tokens')) {
 					span.setAttribute('gen_ai.usage.cache_creation.input_tokens', Number(cacheWriteTokens));
+				}
+				if (promptTokens != null || completionTokens != null) {
+					noteTokenUsage(span, promptTokens, completionTokens);
 				}
 			} catch (e) {
 				console.debug('AIQA: Failed to set token usage attributes on span', e);
