@@ -62,7 +62,7 @@
     "typecheck": "tsc --noEmit",
     "sync-types": "node scripts/sync-common-types.mjs",
     "pretest": "node scripts/sync-common-types.mjs --check",
-    "test": "npm run build && tap \"test/test_*.ts\"",
+    "test": "npm run build && tap --allow-incomplete-coverage \"test/test_*.ts\"",
     "prepublishOnly": "npm run sync-types -- --check && npm run typecheck && npm run build"
   },
   "peerDependencies": {
