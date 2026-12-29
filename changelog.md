@@ -1,6 +1,6 @@
 # Changelog for aiqa-client-js
 
-## Pending version
+## 0.9.3
 
 - Fixed: token double counting. If a traced function returned the LLM response from a nested
   traced function, both spans recorded its usage and the server added them up. Now only the
@@ -44,6 +44,8 @@
   server's search route leaves out unless asked.
 - Changed: `withTracing` / `withTracingAsync` are typed as returning a function rather than
   `Function | ...`.
+
+## 0.9.2
 
 - Fixed: no spans reached the server at all. They were posted to `POST /span`, which the
   AIQA server dropped in January 2026 in favour of the OTLP endpoint (`POST /v1/traces`),
